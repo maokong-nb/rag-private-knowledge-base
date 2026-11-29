@@ -1,9 +1,16 @@
-"""FastAPI 服务封装：POST /ask、POST /ingest、GET /health"""
+"""FastAPI 服务封装：GET /、POST /ask、POST /ingest、GET /health"""
+from pathlib import Path
 import re
 from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="RAG 私有知识库", version="0.1.0")
+app = FastAPI(title="VaultRAG · 企业私有知识库", version="0.2.0")
+
+
+@app.get("/", response_class=HTMLResponse)
+async def home():
+    return Path(__file__).with_name("static").joinpath("index.html").read_text(encoding="utf-8")
 _chain = None
 _INJECTION_RE = re.compile(
     r"(ignore\s+previous\s+instructions|system\s+prompt|绕过|忽略.*指令)",
