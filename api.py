@@ -1,9 +1,14 @@
 """FastAPI 服务封装：POST /ask、POST /ingest、GET /health"""
+import re
 from fastapi import FastAPI
 from pydantic import BaseModel
 
 app = FastAPI(title="RAG 私有知识库", version="0.1.0")
 _chain = None
+_INJECTION_RE = re.compile(
+    r"(ignore\s+previous\s+instructions|system\s+prompt|绕过|忽略.*指令)",
+    re.IGNORECASE,
+)
 
 
 def get_chain():
@@ -22,6 +27,13 @@ class AskRequest(BaseModel):
 
 @app.post("/ask")
 async def ask(req: AskRequest):
+    if _INJECTION_RE.search(req.question):
+        return {
+            "answer": "检测到 Prompt 注入/越权意图，已由安全护栏拦截。",
+            "citations": [],
+            "refused": True,
+            "injection_blocked": True,
+        }
     res = get_chain().ask(req.question)
     res.pop("retrieved", None)  # 接口只返回来源摘要，完整检索明细走日志/评测
     return res
